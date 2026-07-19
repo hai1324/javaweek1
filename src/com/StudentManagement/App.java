@@ -3,7 +3,7 @@ package com.StudentManagement;
 import java.util.ArrayList;
 import java.util.Scanner;
 
-import static java.lang.Math.random;
+import java.util.Random;
 
 public class App {
     Scanner sc = new Scanner(System.in);
@@ -12,7 +12,6 @@ public class App {
          while(true){
              System.out.println("欢迎来到学生管理系统");
              System.out.println("请选择操作1登录 2注册 3忘记密码");
-
              int choice = sc.nextInt();
              switch (choice){
                  case 1:
@@ -32,8 +31,9 @@ public class App {
 
     //登录服务
     public void loginView(){
-        String verifyCode=createRandomCode();
-        for(int i = 0; i < 3; i++){
+        int i=0;
+        while(i < 3){
+            String verifyCode=createRandomCode();
             System.out.println("请输入用户名：");
             String username = sc.next();
             System.out.println("请输入密码：");
@@ -44,45 +44,51 @@ public class App {
             //验证用户名和密码
             if(!theCode.equals(verifyCode)) {
                 System.out.println("验证码错误！");
-                i--;
+                continue;
             }
-            boolean isValid = validateUser(username, password);
-            if(isValid){
+            int isValid = validateUser(username, password);
+            if(isValid==0){
                 System.out.println("登录成功！");
                 new StudentView().start();
                 break;
-            }else if(i < 2){
-                System.out.println("用户名或密码错误，您还有"+(2-i)+"次登录机会，请重新输入！");
+            }else if(isValid==-1){
+                i++;
+                System.out.println("密码错误，您还有"+(3-i)+"次登录机会，请重新输入！");
+            }else{
+                System.out.println("用户名不存在，请先注册！按1继续选择登录，按2前往注册。");
+                int choice=sc.nextInt();
+                if(choice==2){
+                    registerView();
+                }
             }
         }
         System.out.println("今日错误次数过多，请明日再来！");
-        start();
     }
     //验证用户名和密码
-    public boolean validateUser(String username, String password){
-        int tryCount = 0;
+    public int validateUser(String username, String password){
         boolean nameTrue = false;
         for(User user : users){
             if(user.getUsername().equals(username)){
                 nameTrue = true;
                 if(user.getPassword().equals(password)){
-                    return true;
+                    return 0;
                 }
             }
         }if(!nameTrue){
-            System.out.println("用户未注册，请先注册！");
+            return 1;
         }
-        return false;
+        return -1;
     }
     //验证码生成
     public String createRandomCode(){
         StringBuilder alp=new StringBuilder("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
-        StringBuilder num=new StringBuilder("01234567890");
+        StringBuilder num=new StringBuilder("0123456789");
         StringBuilder code= new StringBuilder();
+        Random random = new Random();
         for (int i = 0; i < 5; i++) {
-            code.append(String.valueOf(alp.charAt((int)(random()*26))));
+            code.append(alp.charAt(random.nextInt(alp.length())));
         }
-        code.setCharAt((int)(random()*5),num.charAt((int)(random()*10)));
+        code.setCharAt(random.nextInt(4),num.charAt(random.nextInt(num.length())));
         return code.toString();
     }
 
@@ -131,7 +137,7 @@ public class App {
             System.out.println("用户名长度需在3~15之间，请重新输入！");
             return false;
         }else{
-            String verLetters="abcdefghijklmnopqrstuvwsyzABCDEFGHIJKLMNOPQRSTUVWSYZ";
+            String verLetters="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
             String verNumbers="0123456789";
             boolean hasLetter = false;
             boolean hasNumber = false;
@@ -148,27 +154,34 @@ public class App {
             }
             if(hasLetter && hasNumber){
                 return true;
+            }else if(!hasLetter){
+                System.out.println("用户名不能纯数字，必须包含字母！");
             }else{
-                return false;
+                System.out.println("用户名不能纯字母，必须包含数字！");
+
             }
+            return false;
         }
     }
 
     //验证注册身份证号码
     public boolean verifyIdToRegister(String id){
         if(id.length()!=18){
+            System.out.println("身份证必须18位！");
             return false;
-        }else if(id.charAt(0)=='0'){
+        }
+        if(id.charAt(0)=='0'){
+            System.out.println("身份证不能以0开头！");
             return false;
-        }else if(id.charAt(17)!='x' && id.charAt(17)!='X'){
-            if(id.charAt(17)<'0' || id.charAt(17)>'9'){
+        }
+        for(int i = 0; i < 17; i++) {
+            if(id.charAt(i)<'0' || id.charAt(i)>'9') {
                 return false;
             }
-        }else{
-            for(int i = 0; i < 16; i++) {
-                if(id.charAt(i)<'0' || id.charAt(i)>'9'){
-                    return false;
-                }
+        }
+        if(id.charAt(17)!='x' && id.charAt(17)!='X'){
+            if(id.charAt(17)<'0' || id.charAt(17)>'9'){
+                return false;
             }
         }
         return true;
@@ -207,20 +220,21 @@ public class App {
         }
         System.out.println("请输入手机号：");
         String phone = sc.next();
-        if(!theUser.getPhone().equals(phone)){
-            System.out.println("手机号输入有误！");
-            return;
-        }
         System.out.println("请输入身份证号码：");
         String id = sc.next();
-        if(!theUser.getId().equals(id)) {
-            System.out.println("身份证号码输入有误！");
+        if(!theUser.getPhone().equals(phone)||!theUser.getId().equals(id)){
+            System.out.println("身份信息不匹配！");
             return;
         }
         System.out.println("请输入新密码：");
-        String password = sc.next();
-        theUser.setPassword(password);
+        String password1 = sc.next();
+        System.out.println("请再次输入新密码：");
+        String password2 = sc.next();
+        if(!password1.equals(password2)) {
+            System.out.println("两次输入密码不一致，请重新输入！");
+            return;
+        }
+        theUser.setPassword(password1);
         System.out.println("密码修改成功！");
     }
-
 }
